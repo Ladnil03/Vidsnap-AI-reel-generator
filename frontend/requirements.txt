@@ -1,2 +1,3 @@
-# Frontend dependencies — Flask HTML server only
+# Frontend dependencies — Flask HTML server + production WSGI server
 flask==3.0.3
+gunicorn==22.0.0

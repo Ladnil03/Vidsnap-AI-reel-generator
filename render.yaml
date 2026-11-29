@@ -1,36 +1,57 @@
 services:
+  # ── 1. FastAPI Backend + Async Worker (Docker with FFmpeg) ──────────────────
   - type: web
     name: vidsnap-ai-backend
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
     envVars:
       - key: MONGODB_URI
-        sync: false   # Set manually in Render dashboard — contains credentials
+        sync: false   # Set in Render dashboard — MongoDB Atlas connection string
       - key: MONGODB_DB
         value: vidsnap
       - key: CLOUDINARY_CLOUD_NAME
-        sync: false   # Set manually in Render dashboard
+        sync: false   # Set in Render dashboard
       - key: CLOUDINARY_API_KEY
-        sync: false   # Set manually in Render dashboard
+        sync: false   # Set in Render dashboard
       - key: CLOUDINARY_API_SECRET
-        sync: false   # Set manually in Render dashboard
+        sync: false   # Set in Render dashboard
       - key: CLOUDINARY_FOLDER
         value: vidsnap-reels
       - key: JWT_SECRET_KEY
-        sync: false   # Set manually — must be a long, random secret
+        generateValue: true
       - key: JWT_ALGORITHM
         value: HS256
       - key: JWT_EXPIRE_MINUTES
         value: "60"
       - key: BREVO_API_KEY
-        sync: false   # Set manually in Render dashboard
+        sync: false   # Set in Render dashboard (for OTP emails)
       - key: EMAIL_FROM
-        sync: false   # Set manually — use onboarding@resend.dev on free tier
+        sync: false   # Set in Render dashboard (verified Brevo sender email)
       - key: FREE_TOKENS_ON_SIGNUP
         value: "5"
       - key: ALLOWED_ORIGINS
-        sync: false   # Set manually — add deployed frontend URL here
+        sync: false   # Set after deploy to your frontend URL, e.g. https://vidsnap-ai-frontend.onrender.com
       - key: MAX_IMAGE_SIZE_MB
         value: "10"
       - key: WORKER_POLL_SECONDS
         value: "3"
+
+  # ── 2. Flask Frontend Web Server ────────────────────────────────────────────
+  - type: web
+    name: vidsnap-ai-frontend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r frontend/requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT frontend.app:app
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BACKEND_URL
+        sync: false   # Set after deploy to your backend URL, e.g. https://vidsnap-ai-backend.onrender.com
